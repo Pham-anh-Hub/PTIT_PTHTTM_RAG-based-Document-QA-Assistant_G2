@@ -2,16 +2,16 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build and containerize a Vietnamese RAG-based Document QA Assistant over PTIT student documents (`Document_Files/`), complete with a data cleaning/ingestion pipeline, 2-stage CLO1 evaluation (`Ragas` + `MLflow`), `FastAPI` + `Streamlit` app, `docker-compose.yml`, and `GitHub Actions` CI.
+**Goal:** Build and containerize a Vietnamese RAG-based Document QA Assistant over PTIT student documents (`Document_Files/`), complete with a data cleaning/ingestion pipeline, 2-stage CLO1 evaluation (`Ragas` + `MLflow`), `FastAPI` + `React (Vite)` app, `docker-compose.yml`, and `GitHub Actions` CI.
 
 **Architecture:** Offline notebooks (`01_eda_clean.ipynb`, `02_clo1_eval.ipynb`) audit the 25+ PDF/DOCX files and run 2-stage CLO1 benchmarks (4 retrievers/embeddings × 3 free-tier LLMs via Gemini & Groq) logged to MLflow. Production runs as 4 Docker Compose services (`backend`, `frontend`, `chromadb`, `mlflow`) with stateless single-turn `/chat`, versioned YAML/MLflow prompts, and JSONL query telemetry.
 
-**Tech Stack:** Python 3.11, LangChain, PyMuPDF (`fitz`), `python-docx`, `rank_bm25`, `sentence-transformers`, `google-genai`, `groq`, `ragas`, `mlflow`, `chromadb`, `fastapi`, `streamlit`, `pytest`, `ruff`, Docker Compose, GitHub Actions.
+**Tech Stack:** Python 3.11, LangChain, PyMuPDF (`fitz`), `python-docx`, `rank_bm25`, `sentence-transformers`, `google-genai`, `groq`, `ragas`, `mlflow`, `chromadb`, `fastapi`, React (Vite + Tailwind CSS), `pytest`, `ruff`, Docker Compose, GitHub Actions.
 
 **Spec:** [2026-12-28-rag-qa-assistant-design.md](file:///d:/Giáo%20trình%20PTIT/PTHTTM/Project_AI-Assistants_Based-Document/docs/superpowers/specs/2026-12-28-rag-qa-assistant-design.md)
 
 ## Global Constraints
-- 3 team members, 8-day timeline, local `docker compose up` demo with live Streamlit UI.
+- 3 team members, 8-day timeline, local `docker compose up` demo with live React UI.
 - Free-tier APIs only (Google Gemini API, Groq API, HuggingFace); no paid OpenAI APIs, no paid cloud GPU.
 - Production `backend` Docker image must stay lightweight (API embedding or lightweight HF model; heavy `BGE-M3` runs in Colab/offline CLO1 notebook only).
 - Stateless single-turn `/chat` endpoint returning answer + citations (`source`, `page`, `snippet`) + latency.
@@ -322,28 +322,31 @@ git commit -m "feat: add FastAPI RAG backend, YAML/MLflow prompt loader, and tel
 
 ---
 
-### Task 6: Streamlit Web Chatbot UI
+### Task 6: React (Vite) Web Chatbot UI
 
 **Files:**
-- Create: `src/ui/app.py`
+- Create: `app/frontend/package.json`
+- Create: `app/frontend/vite.config.ts`
+- Create: `app/frontend/index.html`
+- Create: `app/frontend/src/App.tsx`
 
 **Interfaces:**
-- Consumes: Backend HTTP endpoints (`POST /chat`, `POST /ingest`, `GET /health`, `GET /metrics`) configured via `BACKEND_URL` env var (default `http://localhost:8000`).
+- Consumes: Backend HTTP endpoints (`POST /chat`, `POST /ingest`, `GET /health`, `GET /metrics`) configured via `VITE_BACKEND_URL` env var (default `http://localhost:8000`).
 
-- [ ] **Step 1: Implement `src/ui/app.py`**
+- [ ] **Step 1: Scaffold Vite + React + Tailwind in `app/frontend/`**
 
-Build a clean Streamlit chat UI: sidebar with document upload (`file_uploader` for `.pdf`/`.docx` calling `POST /ingest`), active model/latency badge, and main chat area displaying answers with expandable `Nguồn trích dẫn` (`source`, `page`, `snippet`).
+Build a clean React chat UI: sidebar with document upload (`.pdf`/`.docx` calling `POST /ingest`), active model/latency badge, and main chat area displaying answers with collapsible `Nguồn trích dẫn` (`source`, `page`, `snippet`).
 
-- [ ] **Step 2: Verify syntax & lint**
+- [ ] **Step 2: Verify lint & production build**
 
-Run: `ruff check src/ui/app.py`
-Expected: Exit code 0 with no lint errors
+Run: `cd app/frontend && npm ci && npm run lint && npm run build`
+Expected: Exit code 0 with `dist/` built cleanly
 
 - [ ] **Step 3: Commit**
 
 ```bash
-git add src/ui/app.py
-git commit -m "feat: add Streamlit web chatbot UI with citations and doc upload"
+git add app/frontend/
+git commit -m "feat: add React (Vite) web chatbot UI with citations and doc upload"
 ```
 
 ---
@@ -351,17 +354,17 @@ git commit -m "feat: add Streamlit web chatbot UI with citations and doc upload"
 ### Task 7: Docker Compose Stack & GitHub Actions CI/CD
 
 **Files:**
-- Create: `Dockerfile.backend`
-- Create: `Dockerfile.frontend`
+- Create: `docker/Dockerfile.backend`
+- Create: `docker/Dockerfile.frontend`
 - Create: `docker-compose.yml`
 - Create: `.github/workflows/ci.yml`
 
 **Interfaces:**
-- Produces: 4-service `docker-compose.yml` (`chromadb` on 8001:8000, `mlflow` on 5000, `backend` on 8000, `frontend` on 8501) with named volumes `chroma_data` and `mlflow_data`; CI workflow running `ruff check`, `pytest`, and `docker compose build`.
+- Produces: 4-service `docker-compose.yml` (`chromadb` on 8001:8000, `mlflow` on 5000, `backend` on 8000, `frontend` Nginx on 3000:80) with named volumes `chroma_data` and `mlflow_data`; CI workflow running `ruff check`, `pytest`, `npm run build`, and `docker compose build`.
 
-- [ ] **Step 1: Create `Dockerfile.backend`, `Dockerfile.frontend`, `docker-compose.yml`, and `.github/workflows/ci.yml`**
+- [ ] **Step 1: Create `docker/Dockerfile.backend`, `docker/Dockerfile.frontend` (multi-stage Node build + Nginx), `docker-compose.yml`, and `.github/workflows/ci.yml`**
 
-Ensure `backend` depends on `chromadb` and `mlflow` (`mlflow` server started with `--host 0.0.0.0 --port 5000`), and `frontend` receives `BACKEND_URL=http://backend:8000`.
+Ensure `backend` depends on `chromadb` and `mlflow` (`mlflow` server started with `--host 0.0.0.0 --port 5000`), and `frontend` builds with `VITE_BACKEND_URL` pointing to the backend API.
 
 - [ ] **Step 2: Verify Compose syntax and run full local test suite + linter**
 

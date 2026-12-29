@@ -1,0 +1,91 @@
+1. Bộ câu hỏi đánh giá (golden_dataset) thực sự dùng để làm gì?
+
+- Bộ 30–40 câu hỏi–đáp án chuẩn (golden_dataset) chỉ dùng để CHẤM ĐIỂM / ĐÁNH GIÁ (Evaluation / Testing), không dùng để train (model.fit() hay cập nhật trọng số).
+
+- Quy trình thực nghiệm CLO1 trong kế hoạch hiện tại thực chất là Model Selection & Benchmarking (Thử nghiệm so sánh để chọn cấu hình tốt nhất):
+ - Nạp dữ liệu (Indexing — không phải training):
+    + Với BM25: Tính toán thống kê tần suất từ (TF-IDF/BM25) trên các đoạn văn bản của 28 tài liệu để lập chỉ mục tìm kiếm từ khóa.
+    + Với 3 mô hình Embedding (Vietnamese-Bi-Encoder, BGE-M3, Google text-embedding-004): Dùng mô hình đã được huấn luyện sẵn (pre-trained) để biến đổi văn bản thành vector và lưu vào ChromaDB.
+ - Chạy thử nghiệm trên golden_dataset (Evaluation):
+    + Đưa lần lượt 30–40 câu hỏi trong golden_dataset vào từng cấu hình (4 Retriever × 3 LLM miễn phí: Gemini 2.5 Flash, Llama 3, Mistral).
+    + So sánh đoạn văn tìm được và câu trả lời sinh ra với ground_truth (đáp án chuẩn) và reference_doc trong golden_dataset.
+    + Thư viện Ragas chấm 4 chỉ số (Context Precision, Context Recall, Faithfulness, Answer Relevancy) kèm tốc độ (Latency) và log toàn bộ lên MLflow.
+    
+==> Chốt cấu hình (Selection):
+- Nhìn vào bảng điểm trên MLflow để chọn ra cặp (Retriever + LLM + Prompt + chunk_size/top_k) cho điểm cao nhất và độ trễ ổn nhất đưa vào FastAPI (CLO2).
+- Nói cách khác: AI không "học" thêm kiến thức mới từ golden_dataset, mà con người dùng golden_dataset làm đề thi để chấm xem bộ (Tìm kiếm + LLM) nào trả lời đúng và ít bịa đặt nhất.
+
+
+
+chọn React (Vite) là hợp lý hơn Streamlit, với vấn đề băn khoăn:
+
+1. Tích hợp với Python (FastAPI) hoàn toàn tự nhiên:
+ - FastAPI chỉ đóng vai trò cung cấp REST API (/chat, /upload, /documents, /health).
+   - React gọi fetch / axios sang FastAPI qua JSON bình thường, không có rào cản gì giữa JS và Python (chỉ cần bật CORS trên FastAPI).
+
+2. Deploy sau này & hiệu năng nhẹ hơn hẳn:
+   - React build ra file tĩnh (dist/), khi chạy Docker chỉ cần container Nginx (~20MB RAM) hoặc đẩy thẳng Frontend lên Vercel / Netlify / Cloudflare Pages miễn phí, rất mượt và dễ mở rộng.
+   - Streamlit tuy cú pháp dễ (chỉ là script Python chạy từ trên xuống), nhưng mỗi lần người dùng bấm nút nó chạy lại toàn bộ script, ít tùy biến giao diện và nặng RAM hơn nếu nhiều người dùng truy cập cùng lúc.
+
+3. CI/CD (GitHub Actions) vẫn gọn gàng:
+   - Trong .github/workflows/ci.yml chỉ cần tách 2 job chạy song song:
+      - backend: ruff + pytest (Python)
+      - frontend: npm ci + npm run lint + npm run build (React)
+      - docker: docker compose build kiểm tra đóng gói cả 4 service (frontend, backend, chromadb, mlflow).
+
+
+
+
+
+Project_AI-Assistants_Based-Document/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                  # CI/CD: ruff + pytest (BE) & npm lint/build (FE) & docker compose build
+├── app/
+│   ├── backend/                    # FastAPI server (Python, port 8000)
+│   │   ├── main.py                 # Endpoints: /health, /chat, /upload, /documents
+│   │   └── schemas.py              # Pydantic Request/Response schemas
+│   └── frontend/                   # React (Vite + Tailwind CSS, port 3000 qua Nginx)
+│       ├── package.json
+│       ├── vite.config.ts
+│       ├── index.html
+│       └── src/
+│           ├── App.tsx             # Chat UI, xem trích dẫn nguồn, sidebar upload/quản lý file
+│           └── ...
+├── src/                            # Lõi xử lý Python dùng chung cho cả Notebook & FastAPI
+│   ├── config.py                   # Cấu hình môi trường (.env)
+│   ├── rag_baseline.py             # Script CLI chạy thử RAG cơ bản (G1-09)
+│   ├── ingestion/                  # Đọc PDF/DOCX, làm sạch NFC, chunking, nạp ChromaDB
+│   │   ├── loader.py
+│   │   ├── cleaner.py
+│   │   ├── chunker.py
+│   │   └── vector_store.py
+│   ├── retrieval/                  # 4 bộ tìm kiếm: BM25, Vi-Bi-Encoder, BGE-M3, Google Emb
+│   ├── evaluation/                 # Thực nghiệm CLO1 & Regression Eval CLI
+│   │   ├── eval_retrieval.py
+│   │   ├── eval_ragas.py
+│   │   └── run_eval.py
+│   └── ops/                        # LLMOps (CLO2)
+│       ├── prompt_registry.py      # Đọc Prompt từ MLflow (fallback về prompts/*.yaml)
+│       └── monitoring.py           # Ghi log độ trễ & lịch sử hỏi-đáp (JSONL + MLflow)
+├── notebooks/                      # Jupyter Notebooks cho EDA & Thực nghiệm CLO1
+│   ├── 01_eda_clean.ipynb          # Kiểm kê Document_Files/, phát hiện scan/lỗi font, test chunk
+│   └── 02_clo1_eval.ipynb          # Chạy so sánh 4 Retriever x 3 LLM, Ragas, log MLflow & vẽ biểu đồ
+├── prompts/                        # Prompt YAML local fallback (v1, v2)
+├── data/
+│   ├── golden_dataset.csv          # 30-35 câu hỏi-đáp án chuẩn
+│   ├── inventory_report.csv        # Thống kê danh sách file sạch
+│   └── chroma_db/                  # Dữ liệu ChromaDB persistent (gitignore)
+├── Document_Files/                 # Kho >25 văn bản PTIT (.pdf, .docx)
+├── docker/
+│   ├── Dockerfile.backend          # Python slim + uvicorn (port 8000)
+│   ├── Dockerfile.frontend         # Multi-stage: Node build Vite -> Nginx serve static (port 80)
+│   └── nginx.conf                  # Cấu hình Nginx cho React SPA
+├── tests/                          # Unit tests (pytest + httpx TestClient)
+│   ├── test_ingestion.py
+│   └── test_api.py
+├── docker-compose.yml              # 4 services: frontend (3000:80), backend (8000), chromadb (8001:8000), mlflow (5000)
+├── requirements.txt
+├── .env.example
+├── .gitignore
+└── README.md

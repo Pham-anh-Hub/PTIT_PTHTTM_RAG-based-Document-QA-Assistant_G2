@@ -3,7 +3,7 @@
 **Ngày:** 2026-12-28  
 **Phạm vi:** Đồ án học phần *Phát triển các hệ thống thông minh* (CLO1 & CLO2)  
 **Ràng buộc cốt lõi:** 3 thành viên | Thời gian 8 ngày | Ưu tiên API miễn phí (không GPU rời trả phí)  
-**Phương án đã chọn:** Phương án A — *API-First + Cloud-Lite LLMOps* (Demo thực tế qua `docker compose up` với giao diện Streamlit UI)
+**Phương án đã chọn:** Phương án A — *API-First + Cloud-Lite LLMOps* (Demo thực tế qua `docker compose up` với giao diện React UI)
 
 ---
 
@@ -25,7 +25,7 @@ Thay vào đó, các thuật toán Học máy / Xử lý ngôn ngữ tự nhiên
    - Thực nghiệm kết hợp với các LLM (`Gemini`, `Llama 3`, `Mistral/Mixtral`), chấm điểm tự động bằng **Ragas** và ghi log kết quả lên **MLflow**.
 2. **File `.py` (Production Pipeline — Triển khai CLO2):**
    - Đóng gói pipeline làm sạch, chunking, embedding và lưu vào **ChromaDB** (gọi là *Ingestion Pipeline*).
-   - Đóng gói **FastAPI** (xử lý truy xuất + gọi LLM kèm trích dẫn nguồn), **Streamlit** (giao diện web chatbot), script đánh giá tự động và unit test.
+   - Đóng gói **FastAPI** (xử lý truy xuất + gọi LLM kèm trích dẫn nguồn), **React (Vite)** (giao diện web chatbot), script đánh giá tự động và unit test.
 
 ---
 
@@ -34,7 +34,7 @@ Thay vào đó, các thuật toán Học máy / Xử lý ngôn ngữ tự nhiên
 ### Mục tiêu (Goals)
 - Trả lời chính xác các câu hỏi tiếng Việt về quy chế, thủ tục sinh viên PTIT, luôn kèm **trích dẫn tên tài liệu và số trang/mục**.
 - Hoàn thành ma trận thực nghiệm CLO1 với tối thiểu 3 mô hình Embedding/Retrieval và 3 LLM miễn phí, có biểu đồ so sánh trên MLflow.
-- Hoàn chỉnh kiến trúc LLMOps (FastAPI + Streamlit + ChromaDB + MLflow + Docker Compose + GitHub Actions) trong **8 ngày** với **3 thành viên**.
+- Hoàn chỉnh kiến trúc LLMOps (FastAPI + React + ChromaDB + MLflow + Docker Compose + GitHub Actions) trong **8 ngày** với **3 thành viên**.
 - Bàn giao đầy đủ: Báo cáo sơ lược dự án, Kế hoạch triển khai chi tiết, mã nguồn + Docker, hệ thống đánh giá tự động và Báo cáo kiến trúc LLMOps.
 
 ### Phi mục tiêu (Non-Goals)
@@ -97,7 +97,7 @@ Thay vào đó, các thuật toán Học máy / Xử lý ngôn ngữ tự nhiên
 
 ### 4.3. Kiến trúc Sản phẩm & LLMOps (CLO2)
 - **Backend (`FastAPI`):** Cung cấp REST API (`/health`, `/chat`, `/ingest`, `/metrics`). Thực hiện truy xuất top-k từ ChromaDB theo cơ chế **hỏi-đáp đơn lượt (stateless single-turn)** để giữ độ trễ thấp và tiết kiệm token free-tier; ghép Prompt từ template quản lý phiên bản, gọi LLM tốt nhất từ kết quả CLO1, trả về câu trả lời kèm danh sách trích dẫn (`source`, `page`, `snippet`) và thời gian phản hồi.
-- **Frontend (`Streamlit`):** Giao diện Web Chatbot thực tế để demo với giảng viên (`http://localhost:8501`): hiển thị lịch sử chat trong phiên, nguồn trích dẫn (expander), cho phép upload thêm tài liệu `.pdf`/`.docx` mới vào hệ thống, và hiển thị thông số model/latency đang chạy.
+- **Frontend (`React` + `Vite` + `Tailwind CSS`):** Giao diện Web Chatbot thực tế để demo với giảng viên (`http://localhost:3000`, đóng gói bằng Nginx trong Docker và dễ deploy lên Vercel/Netlify sau này): hiển thị lịch sử chat trong phiên, nguồn trích dẫn (collapsible/drawer), cho phép upload thêm tài liệu `.pdf`/`.docx` mới vào hệ thống, và hiển thị thông số model/latency đang chạy.
 - **LLMOps Registry & Monitoring (`MLflow` + Log):**
   - MLflow dùng để tracking toàn bộ thực nghiệm CLO1 và lưu Prompt Registry (`v1`, `v2`...); tầng Backend đọc prompt có sẵn file YAML local làm fallback để `docker compose up` luôn khởi động thành công ngay cả khi MLflow chưa được seed.
   - Ghi log truy vấn thực tế (query, retrieved chunks, latency, status) ra file JSONL/SQLite và log metric lên MLflow.
@@ -111,13 +111,13 @@ Thay vào đó, các thuật toán Học máy / Xử lý ngôn ngữ tự nhiên
 
 - **Thành viên 1 (Data & RAG Core Engineer):** Lọc, clean dữ liệu `Document_Files/`, viết notebook EDA, xây dựng Ingestion pipeline vào ChromaDB, chủ trì tạo 30–40 câu Golden Dataset.
 - **Thành viên 2 (ML/Evaluation & MLflow Engineer):** Xây dựng notebook và script thực nghiệm CLO1 (BM25 + 3 Embeddings + 3 LLMs), chạy Ragas evaluation, tích hợp MLflow Tracking & Prompt Registry, tổng hợp biểu đồ kết quả.
-- **Thành viên 3 (Backend, UI & DevOps Engineer):** Xây dựng FastAPI + Streamlit UI, thiết lập `Dockerfile` + `docker-compose.yml`, cấu hình GitHub Actions CI/CD, viết unit test và tổng hợp sơ đồ kiến trúc LLMOps.
+- **Thành viên 3 (Backend, UI & DevOps Engineer):** Xây dựng FastAPI + React UI, thiết lập `Dockerfile` + `docker-compose.yml`, cấu hình GitHub Actions CI/CD, viết unit test và tổng hợp sơ đồ kiến trúc LLMOps.
 
 | Giai đoạn | Mục tiêu chính | Đầu ra cụ thể |
 | :--- | :--- | :--- |
 | **Ngày 1–2** | Chốt đề tài, Audit dữ liệu & Baseline | Báo cáo sơ lược dự án; `01_eda_clean.ipynb`; Ingestion chạy được vào ChromaDB; 30–40 câu Golden Dataset. |
 | **Ngày 3–4** | Thực nghiệm CLO1 & Backend API | Chạy xong ma trận so sánh Embedding + LLM với Ragas & MLflow; FastAPI `/chat` và `/ingest` hoạt động. |
-| **Ngày 5–6** | Hoàn thiện Web UI & Đóng gói Docker | Giao diện Streamlit hoàn chỉnh (có trích dẫn & upload); `docker-compose.yml` chạy đồng bộ 4 service; GitHub Actions CI xanh. |
+| **Ngày 5–6** | Hoàn thiện Web UI & Đóng gói Docker | Giao diện React hoàn chỉnh (có trích dẫn & upload); `docker-compose.yml` chạy đồng bộ 4 service; GitHub Actions CI xanh. |
 | **Ngày 7–8** | Kiểm thử toàn trình & Hoàn thiện Báo cáo | Chạy automated RAG eval trên cấu hình chốt; xuất biểu đồ MLflow; hoàn thiện Báo cáo kiến trúc LLMOps & Slide bảo vệ. |
 
 ---
@@ -125,4 +125,4 @@ Thay vào đó, các thuật toán Học máy / Xử lý ngôn ngữ tự nhiên
 ## 6. Phần để ngỏ cho bước lập kế hoạch thực thi (Builder Scope)
 - Phiên bản thư viện chi tiết trong `requirements.txt` (tương thích Python 3.10/3.11 và Ragas/LangChain mới nhất).
 - Thời gian nghỉ (`time.sleep`) cụ thể giữa các request để tránh chạm giới hạn RPM/TPM của Gemini/Groq free tier khi chạy Ragas.
-- Cấu trúc chi tiết các file test trong `tests/` và giao diện cụ thể trên Streamlit.
+- Cấu trúc chi tiết các file test trong `tests/` và giao diện cụ thể trên React.
