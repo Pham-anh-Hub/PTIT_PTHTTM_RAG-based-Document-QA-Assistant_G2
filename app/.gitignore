@@ -1,0 +1,27 @@
+# Quy tắc bỏ qua các file sinh ra tự động, dữ liệu tạm và khóa bí mật khi commit lên Git.
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# --- Node / React Frontend ---
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# --- Biến môi trường & Dữ liệu runtime ---
+.env
+data/chroma_db/
+mlruns/
+mlruns.db*
+mlartifacts/
+*.log
+*.jsonl
+
+# --- Jupyter Notebook checkpoints ---
+.ipynb_checkpoints/

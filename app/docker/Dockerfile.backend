@@ -1,0 +1,20 @@
+# Dockerfile đóng gói Backend FastAPI (Python 3.11 slim).
+# Chức năng: Cài đặt thư viện Python, copy lõi src/, prompts/ và app backend/, khởi chạy uvicorn trên port 8000.
+
+FROM python:3.11-slim
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY src/ ./src/
+COPY prompts/ ./prompts/
+COPY backend/ ./backend/
+
+EXPOSE 8000
+
+CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -89,3 +89,20 @@ Project_AI-Assistants_Based-Document/
 ├── .env.example
 ├── .gitignore
 └── README.md
+
+
+
+
+
+* Giai đoạn 1 (G1- 01-05)
+1. Nội dung file có bị chỉnh sửa không? Kết quả nhận được là gì?
+
+- Nội dung bên trong các file (.pdf, .docx) KHÔNG bị chỉnh sửa gì cả, giữ nguyên 100% nguyên bản văn bản của trường PTIT.
+- "Chuẩn hóa" ở G1-03 chỉ là chuẩn hóa tên file (ví dụ đổi lại tên file QÄ_ 3160 - Quy che QL vÃ ...pdf đang bị lỗi ký tự encoding) để hệ điều hành/Python/Docker đọc file không bị lỗi đường dẫn.
+- Kết quả sau G1-03: Bộ 28 file tài liệu gốc nguyên vẹn trong Document_Files/, chia đúng 6 nhóm chủ đề, mở đọc bình thường và tên file sạch sẽ.
+
+
+2. Kết quả nhận được sau inventory_report và 01_eda_clean:
+
+- File inventory_report.csv (28 dòng = 28 file): Bảng danh sách kiểm duyệt ghi rõ từng file có bao nhiêu trang, đọc được chữ hay là ảnh scan, có bị trùng nội dung với file khác không, và chốt trạng thái KEEP (đưa vào hệ thống) hay DROP_* (loại bỏ, kèm lý do).
+- Notebook 01_eda_clean.ipynb đã chạy xong: Có bảng thống kê số file giữ/loại, tổng số trang/ký tự sạch và biểu đồ phân bố độ dài để đưa thẳng vào Báo cáo đồ án.

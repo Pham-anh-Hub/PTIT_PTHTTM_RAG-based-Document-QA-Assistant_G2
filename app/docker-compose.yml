@@ -1,0 +1,67 @@
+# Cấu hình Docker Compose điều phối toàn bộ 4 dịch vụ của hệ thống (CLO2):
+# 1. chromadb : Cơ sở dữ liệu vector lưu trữ chunks & metadata tài liệu PTIT
+# 2. mlflow   : Hệ thống theo dõi thực nghiệm CLO1 & quản lý phiên bản Prompt (Prompt Registry)
+# 3. backend  : API server FastAPI kết nối ChromaDB, MLflow và LLM
+# 4. frontend : Giao diện Web React (build tĩnh, phục vụ qua Nginx)
+
+services:
+  chromadb:
+    image: chromadb/chroma:0.5.20
+    container_name: ptit_rag_chromadb
+    ports:
+      - "8001:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    environment:
+      - IS_PERSISTENT=TRUE
+    restart: unless-stopped
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.17.0
+    container_name: ptit_rag_mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:///mlflow/mlflow.db
+      --default-artifact-root /mlflow/artifacts
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: ptit_rag_backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    depends_on:
+      - chromadb
+      - mlflow
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+      args:
+        - VITE_BACKEND_URL=${VITE_BACKEND_URL:-http://localhost:8000}
+    container_name: ptit_rag_frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  chroma_data:
+  mlflow_data:

@@ -1,0 +1,23 @@
+# Dockerfile đóng gói Frontend React (Multi-stage build).
+# Giai đoạn 1 (builder): Dùng Node 20 build mã nguồn Vite + React thành file tĩnh dist/.
+# Giai đoạn 2 (runtime): Dùng Nginx Alpine nhẹ (~20MB) phục vụ giao diện web trên port 80.
+
+FROM node:20-alpine AS builder
+
+WORKDIR /frontend
+COPY frontend/package*.json ./
+RUN npm ci
+
+COPY frontend/ .
+ARG VITE_BACKEND_URL=http://localhost:8000
+ENV VITE_BACKEND_URL=$VITE_BACKEND_URL
+RUN npm run build
+
+FROM nginx:1.27-alpine
+
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /frontend/dist /usr/share/nginx/html
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]
