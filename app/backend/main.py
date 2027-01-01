@@ -1,6 +1,8 @@
 """Máy chủ API FastAPI (CLO2) điều phối luồng RAG: nhận câu hỏi, truy xuất ChromaDB, gọi LLM và nạp tài liệu mới."""
 
 import time
+from typing import Annotated
+
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -50,7 +52,7 @@ def chat(request: ChatRequest) -> ChatResponse:
 
 
 @app.post("/upload", response_model=UploadResponse, tags=["Documents"])
-async def upload_document(file: UploadFile = File(...)) -> UploadResponse:
+async def upload_document(file: Annotated[UploadFile, File(...)]) -> UploadResponse:
     """Nhận file .pdf hoặc .docx mới, trích xuất/làm sạch, chunking và nạp vào ChromaDB."""
     filename = file.filename or ""
     if not filename.lower().endswith((".pdf", ".docx")):
